@@ -1,0 +1,201 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity Validation Helpers (Anti-Update-Gap)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'displayName', 'mobileNumber', 'walletBalance',
+               'totalRecharge', 'totalWithdraw', 'totalIncome',
+               'bankAccountHolder', 'upiId', 'bankAccountNumber', 'ifscCode',
+               'checkInStreak', 'lastCheckInDate', 'redeemedCodes', 'usedUtrNumbers',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'displayName', 'mobileNumber', 'photoUrl', 'walletBalance',
+               'totalRecharge', 'totalWithdraw', 'totalIncome',
+               'bankAccountHolder', 'upiId', 'bankAccountNumber', 'ifscCode',
+               'checkInStreak', 'lastCheckInDate', 'redeemedCodes', 'usedUtrNumbers',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() <= 80 &&
+             data.mobileNumber is string && data.mobileNumber.size() <= 15 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.walletBalance is number && data.walletBalance >= 0 && data.walletBalance <= 100000000 &&
+             data.totalRecharge is number && data.totalRecharge >= 0 && data.totalRecharge <= 100000000 &&
+             data.totalWithdraw is number && data.totalWithdraw >= 0 && data.totalWithdraw <= 100000000 &&
+             data.totalIncome is number && data.totalIncome >= 0 && data.totalIncome <= 100000000 &&
+             data.bankAccountHolder is string && data.bankAccountHolder.size() <= 80 &&
+             data.upiId is string && data.upiId.size() <= 80 &&
+             data.bankAccountNumber is string && data.bankAccountNumber.size() <= 30 &&
+             data.ifscCode is string && data.ifscCode.size() <= 20 &&
+             data.checkInStreak is int && data.checkInStreak >= 0 && data.checkInStreak <= 3650 &&
+             data.lastCheckInDate is string && data.lastCheckInDate.size() <= 20 &&
+             data.redeemedCodes is list && data.redeemedCodes.size() <= 50 &&
+             (data.redeemedCodes.size() == 0 || data.redeemedCodes[0] is string) &&
+             data.usedUtrNumbers is list && data.usedUtrNumbers.size() <= 200 &&
+             (data.usedUtrNumbers.size() == 0 || data.usedUtrNumbers[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlanOrder(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'planId', 'planTitle', 'category',
+               'investedAmount', 'dailyReturn', 'totalValue', 'totalDays',
+               'creditedDays', 'creditedAmount', 'remainingAmount', 'status',
+               'purchasedAt', 'lastCreditedAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'planId', 'planTitle', 'category',
+               'investedAmount', 'dailyReturn', 'totalValue', 'totalDays',
+               'creditedDays', 'creditedAmount', 'remainingAmount', 'status',
+               'purchasedAt', 'lastCreditedAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.planId is string && data.planId.size() >= 1 && data.planId.size() <= 50 &&
+             data.planTitle is string && data.planTitle.size() >= 1 && data.planTitle.size() <= 80 &&
+             data.category is string && data.category in ['DAILY', 'VIP'] &&
+             data.investedAmount is number && data.investedAmount > 0 && data.investedAmount <= 10000000 &&
+             data.dailyReturn is number && data.dailyReturn > 0 && data.dailyReturn <= 10000000 &&
+             data.totalValue is number && data.totalValue > 0 && data.totalValue <= 100000000 &&
+             data.totalDays is int && data.totalDays >= 1 && data.totalDays <= 365 &&
+             data.creditedDays is int && data.creditedDays >= 0 && data.creditedDays <= data.totalDays &&
+             data.creditedAmount is number && data.creditedAmount >= 0 && data.creditedAmount <= data.totalValue &&
+             data.remainingAmount is number && data.remainingAmount >= 0 && data.remainingAmount <= data.totalValue &&
+             data.status is string && data.status in ['ACTIVE', 'COMPLETED'] &&
+             data.purchasedAt is timestamp && data.purchasedAt <= request.time &&
+             data.lastCreditedAt is timestamp && data.lastCreditedAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'type', 'title', 'amount', 'feeAmount', 'netAmount',
+               'paymentMethod', 'reference', 'destination', 'status', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'type', 'title', 'amount', 'feeAmount', 'netAmount',
+               'paymentMethod', 'reference', 'destination', 'status', 'createdAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.type is string && data.type in ['RECHARGE', 'PURCHASE', 'INCOME', 'BONUS', 'WITHDRAWAL'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
+             data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= data.amount &&
+             data.netAmount is number && data.netAmount >= 0 && data.netAmount <= data.amount &&
+             data.paymentMethod is string && data.paymentMethod.size() <= 40 &&
+             data.reference is string && data.reference.size() <= 80 &&
+             data.destination is string && data.destination.size() <= 120 &&
+             data.status is string && data.status in ['SUCCESS', 'PROCESSING', 'COMPLETED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // User Profile Collection (Strict PII & Wallet Isolation)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId);
+
+      // Action-Based Update Pattern
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Profile / Mobile / Payout Info Update
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'mobileNumber', 'photoUrl',
+                           'bankAccountHolder', 'upiId', 'bankAccountNumber', 'ifscCode',
+                           'updatedAt'
+                         ]) ||
+                         // Action 2: Wallet / Recharge / Purchase / Settlement / Bonus / Withdrawal Update
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'walletBalance', 'totalRecharge', 'totalWithdraw', 'totalIncome',
+                           'checkInStreak', 'lastCheckInDate', 'redeemedCodes', 'usedUtrNumbers',
+                           'updatedAt'
+                         ])
+                       );
+
+      allow delete: if false;
+
+      // Purchased Plans Subcollection
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         isValidPlanOrder(incoming(), userId) &&
+                         incoming().creditedDays == 0 &&
+                         incoming().creditedAmount == 0 &&
+                         incoming().status == 'ACTIVE' &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        // Terminal State Locking + Action-Based Automatic Daily Settlement Update
+        allow update: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         isValidPlanOrder(incoming(), userId) &&
+                         existing().status == 'ACTIVE' &&
+                         incoming().userId == existing().userId &&
+                         incoming().planId == existing().planId &&
+                         incoming().planTitle == existing().planTitle &&
+                         incoming().category == existing().category &&
+                         incoming().investedAmount == existing().investedAmount &&
+                         incoming().dailyReturn == existing().dailyReturn &&
+                         incoming().totalValue == existing().totalValue &&
+                         incoming().totalDays == existing().totalDays &&
+                         incoming().purchasedAt == existing().purchasedAt &&
+                         incoming().creditedDays >= existing().creditedDays &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'creditedDays', 'creditedAmount', 'remainingAmount',
+                           'status', 'lastCreditedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if false;
+      }
+
+      // Immutable Ledger Transactions Subcollection
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

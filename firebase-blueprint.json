@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Cloud-synced VaultX user account, wallet counters, bank/UPI payout details, check-in streak, and redeemed codes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "User 10-digit mobile number used for masked profile ID display."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional avatar URL from Google Sign-In."
+        },
+        "walletBalance": {
+          "type": "number",
+          "description": "Available spendable and withdrawable INR balance."
+        },
+        "totalRecharge": {
+          "type": "number",
+          "description": "Cumulative INR recharged via UPI."
+        },
+        "totalWithdraw": {
+          "type": "number",
+          "description": "Cumulative INR withdrawn."
+        },
+        "totalIncome": {
+          "type": "number",
+          "description": "Cumulative INR earned from daily plans, check-ins, and promo codes."
+        },
+        "bankAccountHolder": {
+          "type": "string",
+          "description": "Payout account holder name."
+        },
+        "upiId": {
+          "type": "string",
+          "description": "Saved user UPI ID for withdrawals."
+        },
+        "bankAccountNumber": {
+          "type": "string",
+          "description": "Saved user bank account number for withdrawals."
+        },
+        "ifscCode": {
+          "type": "string",
+          "description": "Saved user bank IFSC code."
+        },
+        "checkInStreak": {
+          "type": "integer",
+          "description": "Current consecutive daily check-in streak count."
+        },
+        "lastCheckInDate": {
+          "type": "string",
+          "description": "ISO date (YYYY-MM-DD) of last daily check-in bonus claim."
+        },
+        "redeemedCodes": {
+          "type": "array",
+          "description": "Bounded list of promo codes already redeemed by this account."
+        },
+        "usedUtrNumbers": {
+          "type": "array",
+          "description": "Bounded list of 12-digit UTR reference numbers already credited."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "mobileNumber",
+        "walletBalance",
+        "totalRecharge",
+        "totalWithdraw",
+        "totalIncome",
+        "bankAccountHolder",
+        "upiId",
+        "bankAccountNumber",
+        "ifscCode",
+        "checkInStreak",
+        "lastCheckInDate",
+        "redeemedCodes",
+        "usedUtrNumbers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlanOrder": {
+      "title": "PlanOrder",
+      "description": "A purchased Daily or VIP digital product plan with strictly real-time automatic 24-hour settlement tracking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "planId": {
+          "type": "string",
+          "description": "Catalog plan identifier."
+        },
+        "planTitle": {
+          "type": "string",
+          "description": "Display title of the purchased plan."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["DAILY", "VIP"],
+          "description": "Plan tier category."
+        },
+        "investedAmount": {
+          "type": "number",
+          "description": "Amount paid for this plan in INR."
+        },
+        "dailyReturn": {
+          "type": "number",
+          "description": "Automatic daily return credited every 24 hours in INR."
+        },
+        "totalValue": {
+          "type": "number",
+          "description": "Total cumulative return over the plan duration."
+        },
+        "totalDays": {
+          "type": "integer",
+          "description": "Total duration of the plan in days."
+        },
+        "creditedDays": {
+          "type": "integer",
+          "description": "Number of 24-hour cycles automatically credited so far."
+        },
+        "creditedAmount": {
+          "type": "number",
+          "description": "Total INR credited from this plan so far."
+        },
+        "remainingAmount": {
+          "type": "number",
+          "description": "Remaining INR expected before completion."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "COMPLETED"],
+          "description": "Current order lifecycle state."
+        },
+        "purchasedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded via FieldValue.serverTimestamp() at purchase."
+        },
+        "lastCreditedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded via FieldValue.serverTimestamp() when last daily return settled."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "planId",
+        "planTitle",
+        "category",
+        "investedAmount",
+        "dailyReturn",
+        "totalValue",
+        "totalDays",
+        "creditedDays",
+        "creditedAmount",
+        "remainingAmount",
+        "status",
+        "purchasedAt",
+        "lastCreditedAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable append-only ledger entry for recharge, plan purchase, daily income, bonus, and withdrawal events.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["RECHARGE", "PURCHASE", "INCOME", "BONUS", "WITHDRAWAL"],
+          "description": "Ledger transaction type."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable transaction title."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Gross INR amount."
+        },
+        "feeAmount": {
+          "type": "number",
+          "description": "Processing fee in INR (e.g. 10% on withdrawals)."
+        },
+        "netAmount": {
+          "type": "number",
+          "description": "Net credited or disbursed INR amount."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Payment channel (PhonePe, GPay, Wallet, UPI, Bank, Bonus)."
+        },
+        "reference": {
+          "type": "string",
+          "description": "UTR number, promo code, or order reference."
+        },
+        "destination": {
+          "type": "string",
+          "description": "Target UPI/bank info or wallet summary."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SUCCESS", "PROCESSING", "COMPLETED"],
+          "description": "Transaction settlement status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "title",
+        "amount",
+        "feeAmount",
+        "netAmount",
+        "paymentMethod",
+        "reference",
+        "destination",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user wallet profile, masked mobile ID, payout details, and bonus streak."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/PlanOrder" },
+      "description": "Per-user active and completed purchased digital product plans."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Per-user immutable ledger of recharges, purchases, income settlements, bonuses, and withdrawals."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "VaultX",
+  "description": "3D obsidian dark-theme digital plan, wallet, and cloud-synced portfolio app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
